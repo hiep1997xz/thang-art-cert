@@ -10,7 +10,7 @@ import {
   PDFViewer,
   Font,
 } from '@react-pdf/renderer';
-import { Upload, Download, Image as ImageIcon } from 'lucide-react';
+import { Upload, Download } from 'lucide-react'
 
 // Đăng ký Font hỗ trợ đầy đủ dấu Tiếng Việt
 Font.register({
