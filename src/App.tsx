@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Document,
   Page,
@@ -10,7 +10,7 @@ import {
   PDFViewer,
   Font,
 } from '@react-pdf/renderer';
-import { Upload, Download } from 'lucide-react'
+import { Upload, Download, CheckCircle2 } from 'lucide-react';
 
 // Đăng ký Font hỗ trợ đầy đủ dấu Tiếng Việt
 Font.register({
@@ -50,7 +50,7 @@ interface CertificateData {
   layoutType: 'square' | 'landscape';
 }
 
-// Style cho trang PDF khổ A4
+// Style cho trang PDF khổ A4 (giữ nguyên của bạn)
 const styles = StyleSheet.create({
   page: {
     position: 'relative',
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   },
 });
 
-// Component tạo file PDF
+// Component tạo file PDF (giữ nguyên của bạn)
 const CertificatePDF: React.FC<{ data: CertificateData }> = ({ data }) => (
   <Document>
     <Page size="A4" style={styles.page} wrap={false}>
@@ -263,7 +263,7 @@ const CertificatePDF: React.FC<{ data: CertificateData }> = ({ data }) => (
 );
 
 export default function App() {
-  const [formData, setFormData] = useState<CertificateData>({
+  const initialData: CertificateData = {
     artworkName: 'Hương Sen',
     size: '100cmx100cm',
     material: 'Sơn dầu',
@@ -275,9 +275,16 @@ export default function App() {
     signYear: '2026',
     imageUrl: null,
     layoutType: 'square',
-  });
+  };
 
-  // Xử lý upload ảnh & tự nhận diện khung Vuông / Chữ nhật
+  // formData: dữ liệu đang gõ trên form (gõ mượt, không re-render PDF)
+  const [formData, setFormData] = useState<CertificateData>(initialData);
+  // appliedData: dữ liệu đã bấm Apply để đẩy lên PDF
+  const [appliedData, setAppliedData] = useState<CertificateData>(initialData);
+
+  const hasChanges = JSON.stringify(formData) !== JSON.stringify(appliedData);
+
+  // Xử lý upload ảnh & tự nhận diện khung Vuông / Chữ nhật (cập nhật ngay lên PDF)
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -288,28 +295,46 @@ export default function App() {
       const img = new window.Image();
       img.onload = () => {
         const isSquare = Math.abs(img.width - img.height) < img.width * 0.15;
-        setFormData((prev) => ({
-          ...prev,
-          imageUrl: result,
-          layoutType: isSquare ? 'square' : 'landscape',
-        }));
+        const layoutType = isSquare ? 'square' : 'landscape';
+        setFormData((prev) => ({ ...prev, imageUrl: result, layoutType }));
+        setAppliedData((prev) => ({ ...prev, imageUrl: result, layoutType }));
       };
       img.src = result;
     };
     reader.readAsDataURL(file);
   };
 
+  // Đổi kiểu khung tranh
+  const handleLayoutChange = (layoutType: 'square' | 'landscape') => {
+    setFormData((prev) => ({ ...prev, layoutType }));
+    setAppliedData((prev) => ({ ...prev, layoutType }));
+  };
+
+  // Bấm nút Apply (hoặc nhấn Enter) để cập nhật thông tin form lên PDF
+  const handleApply = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setAppliedData(formData);
+  };
+
+  const pdfDoc = useMemo(
+    () => <CertificatePDF data={appliedData} />,
+    [appliedData]
+  );
+
   return (
     <div style={{ display: 'flex', minHeight: '100vh', fontFamily: 'sans-serif', background: '#f3f4f6' }}>
       {/* CỘT TRÁI: FORM NHẬP THÔNG TIN */}
-      <div style={{ width: '420px', padding: '24px', background: '#fff', borderRight: '1px solid #e5e7eb', overflowY: 'auto' }}>
+      <form
+        onSubmit={handleApply}
+        style={{ width: '420px', padding: '24px', background: '#fff', borderRight: '1px solid #e5e7eb', overflowY: 'auto' }}
+      >
         <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '16px', color: '#111827' }}>
           Tạo Giấy Chứng Nhận Bản Quyền
         </h2>
 
         {/* Upload ảnh */}
         <div style={{ marginBottom: '16px' }}>
-          <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}>
+          <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px', color: '#111827' }}>
             Ảnh tác phẩm
           </label>
           <label
@@ -323,6 +348,7 @@ export default function App() {
               borderRadius: '8px',
               cursor: 'pointer',
               background: '#f9fafb',
+              color: '#111827',
             }}
           >
             <Upload size={18} />
@@ -333,13 +359,13 @@ export default function App() {
 
         {/* Chọn kiểu khung thủ công */}
         <div style={{ marginBottom: '14px' }}>
-          <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}>
+          <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px', color: '#111827' }}>
             Kiểu hiển thị khung tranh
           </label>
           <div style={{ display: 'flex', gap: '8px' }}>
             <button
               type="button"
-              onClick={() => setFormData({ ...formData, layoutType: 'square' })}
+              onClick={() => handleLayoutChange('square')}
               style={{
                 flex: 1,
                 padding: '8px',
@@ -354,7 +380,7 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setFormData({ ...formData, layoutType: 'landscape' })}
+              onClick={() => handleLayoutChange('landscape')}
               style={{
                 flex: 1,
                 padding: '8px',
@@ -379,7 +405,7 @@ export default function App() {
           { label: 'Tác giả / Author', key: 'author' },
         ].map((field) => (
           <div key={field.key} style={{ marginBottom: '12px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px', color: '#111827' }}>
               {field.label}
             </label>
             <input
@@ -392,48 +418,75 @@ export default function App() {
                 border: '1px solid #d1d5db',
                 borderRadius: '6px',
                 fontSize: '14px',
+                background: '#fff',
+                color: '#111827',
+                boxSizing: 'border-box',
               }}
             />
           </div>
         ))}
 
         {/* Ngày tháng ký */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '16px' }}>
           <div>
-            <label style={{ fontSize: '12px', fontWeight: 600 }}>Ngày</label>
+            <label style={{ fontSize: '12px', fontWeight: 600, color: '#111827' }}>Ngày</label>
             <input
               type="text"
               placeholder="Trống"
               value={formData.day}
               onChange={(e) => setFormData({ ...formData, day: e.target.value })}
-              style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px' }}
+              style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', background: '#fff', color: '#111827', boxSizing: 'border-box' }}
             />
           </div>
           <div>
-            <label style={{ fontSize: '12px', fontWeight: 600 }}>Tháng</label>
+            <label style={{ fontSize: '12px', fontWeight: 600, color: '#111827' }}>Tháng</label>
             <input
               type="text"
               placeholder="Trống"
               value={formData.month}
               onChange={(e) => setFormData({ ...formData, month: e.target.value })}
-              style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px' }}
+              style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', background: '#fff', color: '#111827', boxSizing: 'border-box' }}
             />
           </div>
           <div>
-            <label style={{ fontSize: '12px', fontWeight: 600 }}>Năm</label>
+            <label style={{ fontSize: '12px', fontWeight: 600, color: '#111827' }}>Năm</label>
             <input
               type="text"
               value={formData.signYear}
               onChange={(e) => setFormData({ ...formData, signYear: e.target.value })}
-              style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px' }}
+              style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', background: '#fff', color: '#111827', boxSizing: 'border-box' }}
             />
           </div>
         </div>
 
+        {/* Nút Apply thông tin lên PDF */}
+        <button
+          type="submit"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+            width: '100%',
+            padding: '11px',
+            marginBottom: '10px',
+            background: hasChanges ? '#2563eb' : '#4b5563',
+            color: '#fff',
+            fontWeight: 700,
+            fontSize: '14px',
+            border: 'none',
+            borderRadius: '8px',
+            cursor: 'pointer',
+          }}
+        >
+          <CheckCircle2 size={18} />
+          {hasChanges ? 'Áp Dụng Thông Tin Lên PDF' : 'Đã Cập Nhật Lên PDF'}
+        </button>
+
         {/* Nút xuất PDF */}
         <PDFDownloadLink
-          document={<CertificatePDF data={formData} />}
-          fileName={`Chung-Nhan-${formData.artworkName || 'Tac-Pham'}.pdf`}
+          document={pdfDoc}
+          fileName={`Chung-Nhan-${appliedData.artworkName || 'Tac-Pham'}.pdf`}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -446,6 +499,7 @@ export default function App() {
             fontWeight: 700,
             borderRadius: '8px',
             textDecoration: 'none',
+            boxSizing: 'border-box',
           }}
         >
           {({ loading }: any) => (
@@ -455,12 +509,12 @@ export default function App() {
             </>
           )}
         </PDFDownloadLink>
-      </div>
+      </form>
 
       {/* CỘT PHẢI: XEM TRƯỚC BẢN PDF TRỰC TIẾP */}
       <div style={{ flex: 1, height: '100vh' }}>
         <PDFViewer width="100%" height="100%" style={{ border: 'none' }}>
-          <CertificatePDF data={formData} />
+          {pdfDoc}
         </PDFViewer>
       </div>
     </div>
