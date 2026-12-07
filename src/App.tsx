@@ -12,7 +12,6 @@ import {
 } from '@react-pdf/renderer';
 import { Upload, Download, CheckCircle2 } from 'lucide-react';
 
-// Đăng ký Font hỗ trợ đầy đủ dấu Tiếng Việt
 Font.register({
   family: 'Roboto',
   fonts: [
@@ -30,6 +29,29 @@ Font.register({
     },
     {
       src: 'https://cdnjs.cloudflare.com/ajax/libs/ink/3.1.10/fonts/Roboto/roboto-bolditalic-webfont.ttf',
+      fontWeight: 'bold',
+      fontStyle: 'italic',
+    },
+  ],
+});
+
+Font.register({
+  family: 'UTMBebas',
+  fonts: [
+    {
+      src: '/fonts/UTM Bebas.ttf',
+      fontWeight: 'normal',
+    },
+    {
+      src: '/fonts/UTM Bebas.ttf',
+      fontWeight: 'bold',
+    },
+    {
+      src: '/fonts/UTM Bebas.ttf',
+      fontStyle: 'italic',
+    },
+    {
+      src: '/fonts/UTM Bebas.ttf',
       fontWeight: 'bold',
       fontStyle: 'italic',
     },
@@ -88,10 +110,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   titleMain: {
-    fontSize: 20,
+    fontFamily: 'UTMBebas',
+    fontSize: 28, // Font Bebas dáng cao hẹp nên tăng lên 28 sẽ to và cân đối hơn cỡ 20 của Roboto
     fontWeight: 'bold',
     color: '#111827',
     textAlign: 'center',
+    lineHeight: 1.15,
     letterSpacing: 0.5,
   },
   titleSub: {
@@ -101,23 +125,34 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     letterSpacing: 1,
   },
-  // Khung ảnh vuông (giống ảnh 1)
+ // Khung viền ảnh vuông
   artworkSquare: {
     width: 185,
     height: 185,
-    borderWidth: 1.5,
-    borderColor: '#000000',
-    objectFit: 'cover',
+    borderWidth: 2,
+    borderColor: '#4d0505',
     marginBottom: 18,
   },
-  // Khung ảnh chữ nhật ngang (giống ảnh 2)
+  // Khung viền ảnh chữ nhật ngang
   artworkLandscape: {
     width: 340,
     height: 175,
-    borderWidth: 1.5,
-    borderColor: '#000000',
-    objectFit: 'cover',
+    borderWidth: 2,
+    borderColor: '#4d0505',
     marginBottom: 18,
+  },
+  artworkWrapper: {
+    borderWidth: 2,
+    borderColor: '#4d0505',
+    marginBottom: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Ảnh tự giữ tỷ lệ gốc, chỉ giới hạn chiều rộng/cao tối đa để không vỡ trang A4
+  artworkImage: {
+    maxWidth: 340,
+    maxHeight: 195,
+    objectFit: 'contain',
   },
   infoBlock: {
     width: '88%',
@@ -201,16 +236,11 @@ const CertificatePDF: React.FC<{ data: CertificateData }> = ({ data }) => (
         <Text style={styles.titleMain}>BẢN QUYỀN TÁC PHẨM NGHỆ THUẬT</Text>
         <Text style={styles.titleSub}>( COPYRIGHT CERTIFICATE ARTWORK )</Text>
 
-        {/* Ảnh tác phẩm tự động đổi khung Vuông / Chữ nhật */}
+       {/* Ảnh tác phẩm tự động ôm sát kích thước gốc */}
         {data.imageUrl && (
-          <Image
-            src={data.imageUrl}
-            style={
-              data.layoutType === 'square'
-                ? styles.artworkSquare
-                : styles.artworkLandscape
-            }
-          />
+          <View style={styles.artworkWrapper}>
+            <Image src={data.imageUrl} style={styles.artworkImage} />
+          </View>
         )}
 
         {/* Thông tin chi tiết */}
